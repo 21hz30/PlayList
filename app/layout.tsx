@@ -2,7 +2,7 @@ import type { Metadata } from "next";
 import "./globals.css";
 
 export const metadata: Metadata = {
-  title: "Zimo Sessions — Find your rhythm",
+  title: "Zimo Sessions — Run & Strength",
   description: "Discover a soundtrack for what comes next. Explore music, creative choices, and everyday sessions with Zimo.",
   icons: {
     icon: "/favicon.svg",

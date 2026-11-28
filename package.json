@@ -12,7 +12,8 @@
     "start": "next start",
     "typecheck": "tsc --noEmit",
     "test": "node --experimental-strip-types --test lib/music.test.ts lib/admin-auth-core.test.ts",
-    "setup:admin": "node scripts/setup-admin.mjs"
+    "setup:admin": "node scripts/setup-admin.mjs",
+    "export:design": "node scripts/export-design.mjs"
   },
   "dependencies": {
     "next": "16.3.4",
@@ -27,6 +28,8 @@
     "typescript": "5.9.3",
     "@types/node": "22.19.19",
     "@types/react": "19.2.14",
-    "@types/react-dom": "19.2.3"
+    "@types/react-dom": "19.2.3",
+    "esbuild": "0.28.0",
+    "postcss": "8.5.23"
   }
 }

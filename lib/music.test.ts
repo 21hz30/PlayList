@@ -4,10 +4,36 @@ import type { Scene, Track, Vibe } from "./music";
 
 // Dynamic URL keeps this runnable with Node's native TypeScript stripping.
 const sourceUrl = new URL("./music.ts", import.meta.url).href;
-const { buildSession, DEMO_TRACKS, DemoAudioEngine } = await import(sourceUrl) as typeof import("./music");
+const { buildSession, DEMO_TRACKS, DemoAudioEngine, restoreCustomTracks, restoreSession } = await import(sourceUrl) as typeof import("./music");
+
+test("older libraries retain valid Run and Strength picks without restoring removed activities", () => {
+  const base = { ...DEMO_TRACKS[0], source: "custom", url: "https://music.example/track", title: "My own title", note: "My own reason" };
+  const tracks = restoreCustomTracks([
+    { ...base, id: "both", scene: ["run", "unwind", "run"] },
+    { ...base, id: "old-only", scene: ["focus", "unwind"] },
+    { ...base, id: "lift", scene: ["strength"] },
+    { ...base, id: "unsafe", scene: ["run"], url: "javascript:alert(1)" },
+    null,
+  ]);
+  assert.deepEqual(tracks.map(track => [track.id, track.scene]), [["both", ["run"]], ["lift", ["strength"]]]);
+  assert.equal(tracks[0].title, "My own title");
+  assert.equal(tracks[0].note, "My own reason");
+});
+
+test("restored sessions discard removed tracks and reject stale activities or empty queues", () => {
+  const base = { ...buildSession("run", 30, "balanced", DEMO_TRACKS), title: "My morning mix", note: "Keep this note" };
+  const restored = restoreSession({ ...base, trackIds: ["demo-first", "demo-paper", "demo-first"] }, DEMO_TRACKS);
+  assert.deepEqual(restored?.trackIds, ["demo-first"]);
+  assert.equal(restored?.title, "My morning mix");
+  assert.equal(restored?.note, "Keep this note");
+  assert.equal(restoreSession({ ...base, scene: "focus" }, DEMO_TRACKS), null);
+  assert.equal(restoreSession({ ...base, trackIds: ["demo-paper"] }, DEMO_TRACKS), null);
+  assert.equal(restoreSession({ ...base, vibe: "invalid" }, DEMO_TRACKS), null);
+  assert.equal(restoreSession(null, DEMO_TRACKS), null);
+});
 
 test("every supported scene produces valid, unique, relevant tracks", () => {
-  for (const scene of ["focus", "run", "strength", "unwind"] as Scene[]) {
+  for (const scene of ["run", "strength"] as Scene[]) {
     for (const vibe of ["soft", "balanced", "driven"] as Vibe[]) {
       const session = buildSession(scene, 30, vibe, DEMO_TRACKS);
       assert.ok(session.id);
@@ -24,21 +50,21 @@ test("every supported scene produces valid, unique, relevant tracks", () => {
 
 test("duration edge cases are bounded and empty collections are explicit", () => {
   for (const [input, expected] of [[0, 5], [-30, 5], [500, 120], [NaN, 30], [Infinity, 30], [22.8, 23]]) {
-    assert.equal(buildSession("focus", input, "balanced", DEMO_TRACKS).minutes, expected);
+    assert.equal(buildSession("run", input, "balanced", DEMO_TRACKS).minutes, expected);
   }
-  assert.throws(() => buildSession("focus", 30, "balanced", []), /Your library is empty/);
+  assert.throws(() => buildSession("run", 30, "balanced", []), /Your library is empty/);
 });
 
 test("small personal libraries and unmatched scenes remain usable without invented tracks", () => {
   const custom: Track = { ...DEMO_TRACKS[0], id: "mine", source: "custom", scene: ["run"] };
-  const session = buildSession("focus", 30, "soft", [custom, custom]);
+  const session = buildSession("strength", 30, "soft", [custom, custom]);
   assert.deepEqual(session.trackIds, ["mine"]);
   assert.match(session.note, /No tracks are tagged/);
 });
 
 test("musical preference changes selection when enough tracks are available", () => {
   const average = (ids: string[]) => ids.reduce((sum, id) => sum + DEMO_TRACKS.find((track) => track.id === id)!.energy, 0) / ids.length;
-  for (const scene of ["focus", "run", "strength", "unwind"] as Scene[]) {
+  for (const scene of ["run", "strength"] as Scene[]) {
     const soft = buildSession(scene, 30, "soft", DEMO_TRACKS);
     const driven = buildSession(scene, 30, "driven", DEMO_TRACKS);
     assert.ok(average(soft.trackIds) < average(driven.trackIds));

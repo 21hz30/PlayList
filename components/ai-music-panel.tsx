@@ -17,12 +17,10 @@ type ClipSeconds = 30 | 60 | 120;
 type Draft = { style: StyleId; description: string; instrumental: boolean; durationSeconds: ClipSeconds };
 type Notice = { kind: "success" | "error"; text: string } | null;
 
-const defaultStyle: Record<Scene, StyleId> = { focus: "lofi", run: "house", strength: "electronic", unwind: "ambient" };
+const defaultStyle: Record<Scene, StyleId> = { run: "house", strength: "electronic" };
 const sceneDirection: Record<Scene, string> = {
-  focus: "An everyday study session; a consistent musical backdrop with restrained changes.",
   run: "An everyday run; a flowing sense of forward movement and a clear rhythmic identity.",
   strength: "A strength-training session; a grounded, defined groove with musical momentum.",
-  unwind: "A quiet pause in the day; gentle transitions and unhurried musical development.",
 };
 const energyDirection: Record<Vibe, string> = {
   soft: "Soft musical energy, sparse layers and a gentle dynamic range.",
@@ -42,7 +40,8 @@ function isDraft(value: unknown): value is Draft {
 }
 
 /** A creative brief editor only. No generation provider is selected or invoked. */
-export default function AiMusicPanel({ scene, minutes, vibe }: { scene: Scene; minutes: number; vibe: Vibe }) {
+export default function AiMusicPanel({ scene, minutes, vibe, previewMode = false }: { scene: Scene; minutes: number; vibe: Vibe; previewMode?: boolean }) {
+  const storageKey = previewMode ? `zimo-design-preview:${STORAGE_KEY}` : STORAGE_KEY;
   const [draft, setDraft] = useState<Draft>(() => ({ style: defaultStyle[scene], description: "", instrumental: true, durationSeconds: 60 }));
   const [savedSnapshot, setSavedSnapshot] = useState("");
   const [ready, setReady] = useState(false);
@@ -54,7 +53,7 @@ export default function AiMusicPanel({ scene, minutes, vibe }: { scene: Scene; m
 
   useEffect(() => {
     try {
-      const raw = localStorage.getItem(STORAGE_KEY);
+      const raw = localStorage.getItem(storageKey);
       if (raw) {
         const stored: unknown = JSON.parse(raw);
         if (isDraft(stored)) {
@@ -68,7 +67,7 @@ export default function AiMusicPanel({ scene, minutes, vibe }: { scene: Scene; m
       setNotice({ kind: "error", text: "Your draft could not be loaded. You can still write and copy a brief." });
     }
     setReady(true);
-  }, []);
+  }, [storageKey]);
 
   const prompt = useMemo(() => [
     "MUSIC CREATIVE BRIEF",
@@ -91,7 +90,7 @@ export default function AiMusicPanel({ scene, minutes, vibe }: { scene: Scene; m
 
   function saveDraft() {
     try {
-      localStorage.setItem(STORAGE_KEY, snapshot);
+      localStorage.setItem(storageKey, snapshot);
       setSavedSnapshot(snapshot);
       setNotice({ kind: "success", text: "Idea saved in this browser. Come back whenever you like." });
     } catch {

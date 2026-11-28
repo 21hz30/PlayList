@@ -9,11 +9,12 @@ out/
 next-env.d.ts
 .vercel/
 .DS_Store
-# Audio is hosted separately; keep the source repository small.
+# Ignore source audio. The site serves the six prepared AAC copies.
 *.mp3
 *.wav
 *.flac
 *.m4a
+!/public/music/workout/*.m4a
 *.ogg
 *.aac
 *.zip
