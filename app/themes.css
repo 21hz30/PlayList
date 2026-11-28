@@ -137,7 +137,7 @@
   color: var(--ink);
   border-color: var(--line);
 }
-.app-shell[data-theme] :is(.scene-run, .scene-strength, .scene-unwind) {
+.app-shell[data-theme] :is(.scene-run, .scene-strength) {
   background: var(--surface-raised) !important;
   color: var(--ink) !important;
 }

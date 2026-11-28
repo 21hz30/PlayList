@@ -3,7 +3,7 @@ import { z } from "zod";
 /** Provider-neutral draft. Session length never controls a paid generation request. */
 export const musicGenerationInputSchema = z.object({
   prompt: z.string().trim().min(1).max(2000),
-  scene: z.enum(["focus", "run", "strength", "unwind"]),
+  scene: z.enum(["run", "strength"]),
   durationSeconds: z.union([z.literal(30), z.literal(60), z.literal(120)]),
   style: z.string().trim().min(1).max(80),
   energy: z.enum(["soft", "balanced", "driven"]),

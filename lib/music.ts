@@ -1,5 +1,6 @@
 /** Original browser-synthesized examples. These are not recordings by Zimo. */
-export type Scene = "focus" | "run" | "strength" | "unwind";
+export type Scene = "run" | "strength";
+export function isScene(value: unknown): value is Scene { return value === "run" || value === "strength"; }
 export type Vibe = "soft" | "balanced" | "driven";
 
 export type Track = {
@@ -13,7 +14,11 @@ export type Track = {
   color: string;
   seed: number;
   note: string;
-  source: "demo" | "custom";
+  source: "demo" | "custom" | "mix";
+  audioSrc?: string;
+  seconds?: number;
+  tempoLabel?: string;
+  style?: string;
   url?: string;
 };
 
@@ -29,45 +34,31 @@ export type Session = {
 };
 
 export const sceneLabels: Record<Scene, string> = {
-  focus: "Focus",
   run: "Run",
   strength: "Strength",
-  unwind: "Unwind",
 };
 
 export const DEMO_TRACKS: Track[] = [
-  { id: "demo-paper", title: "Paper Window", artist: "Synth demo", bpm: 72, energy: 0.22, scene: ["focus", "unwind"], color: "#d9dfba", seed: 11, note: "Gentle chords ease you into the music.", source: "demo" },
-  { id: "demo-pencil", title: "Pencil Notes", artist: "Synth demo", bpm: 82, energy: 0.42, scene: ["focus"], color: "#e6cfa5", seed: 23, note: "Simple melodies leave room to think.", source: "demo" },
-  { id: "demo-late", title: "Late Afternoon", artist: "Synth demo", bpm: 78, energy: 0.32, scene: ["focus", "unwind"], color: "#cbbfd9", seed: 37, note: "A steady afternoon by the window.", source: "demo" },
-  { id: "demo-flow", title: "In the Flow", artist: "Synth demo", bpm: 90, energy: 0.58, scene: ["focus"], color: "#b7cec3", seed: 41, note: "A little more groove, with a light touch.", source: "demo" },
   { id: "demo-first", title: "First Steps", artist: "Synth demo", bpm: 108, energy: 0.38, scene: ["run"], color: "#f2c986", seed: 53, note: "Start moving with an easy rhythm.", source: "demo" },
   { id: "demo-street", title: "Open Streets", artist: "Synth demo", bpm: 120, energy: 0.65, scene: ["run", "strength"], color: "#dc9d82", seed: 67, note: "Clear drums and a bright sense of motion.", source: "demo" },
   { id: "demo-motion", title: "Motion Blur", artist: "Synth demo", bpm: 128, energy: 0.82, scene: ["run"], color: "#c3c79b", seed: 79, note: "A fuller rhythm carries the middle section.", source: "demo" },
-  { id: "demo-home", title: "Home Stretch", artist: "Synth demo", bpm: 102, energy: 0.3, scene: ["run", "unwind"], color: "#a9cbd0", seed: 83, note: "Keep the groove as the music winds down.", source: "demo" },
+  { id: "demo-home", title: "Home Stretch", artist: "Synth demo", bpm: 102, energy: 0.3, scene: ["run"], color: "#a9cbd0", seed: 83, note: "Keep the groove as the music winds down.", source: "demo" },
   { id: "demo-ground", title: "Groundwork", artist: "Synth demo", bpm: 100, energy: 0.45, scene: ["strength"], color: "#c1b6a5", seed: 97, note: "Bass and drums set a grounded opening.", source: "demo" },
   { id: "demo-weight", title: "Heavy Light", artist: "Synth demo", bpm: 116, energy: 0.74, scene: ["strength"], color: "#e8ad89", seed: 101, note: "Weighty bass with a bright melodic touch.", source: "demo" },
   { id: "demo-pulse", title: "Steady Pulse", artist: "Synth demo", bpm: 124, energy: 0.9, scene: ["strength", "run"], color: "#acb7d0", seed: 113, note: "A steady beat keeps things moving.", source: "demo" },
-  { id: "demo-reset", title: "Soft Reset", artist: "Synth demo", bpm: 94, energy: 0.28, scene: ["strength", "unwind"], color: "#d4c6a4", seed: 127, note: "Fewer layers for an easy landing.", source: "demo" },
-  { id: "demo-blue", title: "Blue Hour", artist: "Synth demo", bpm: 64, energy: 0.12, scene: ["unwind", "focus"], color: "#b5c4d7", seed: 139, note: "Slower chords and softer beats.", source: "demo" },
-  { id: "demo-cloud", title: "Cloud Watching", artist: "Synth demo", bpm: 68, energy: 0.18, scene: ["unwind"], color: "#e5d5bf", seed: 149, note: "Gentle sounds and space to breathe.", source: "demo" },
-  { id: "demo-golden", title: "Golden Detour", artist: "Synth demo", bpm: 84, energy: 0.4, scene: ["unwind", "focus"], color: "#edc26c", seed: 157, note: "A warm groove for a little wandering.", source: "demo" },
-  { id: "demo-after", title: "After the Rain", artist: "Synth demo", bpm: 76, energy: 0.25, scene: ["unwind"], color: "#b8c9b2", seed: 163, note: "Let the final notes settle softly.", source: "demo" },
+  { id: "demo-reset", title: "Soft Reset", artist: "Synth demo", bpm: 94, energy: 0.28, scene: ["strength"], color: "#d4c6a4", seed: 127, note: "Fewer layers for an easy landing.", source: "demo" },
 ];
 
 const sceneTitles: Record<Scene, string> = {
-  focus: "Room to focus",
   run: "Find your stride",
   strength: "Find your drive",
-  unwind: "Slow this moment down",
 };
 
 /** Update only known prototype copy; preserve titles and notes written by users. */
 export function localizeLegacySession(session: Session): Session {
   const titles: Record<string, string> = {
-    "留一点空间给专注": sceneTitles.focus,
     "让脚步遇见节奏": sceneTitles.run,
     "找到今天的推动感": sceneTitles.strength,
-    "把这一刻放慢": sceneTitles.unwind,
   };
   const notes: Record<string, string> = {
     "从轻一点的声音进入，中段增加层次，再慢慢收束。你可以随时调整这段音乐。": "Start softly, build through the middle, and ease into the finish. Make this session your own.",
@@ -78,6 +69,44 @@ export function localizeLegacySession(session: Session): Session {
     title: Object.hasOwn(titles, session.title) ? titles[session.title] : session.title,
     note: Object.hasOwn(notes, session.note) ? notes[session.note] : session.note,
   };
+}
+
+/** Keep only the two current activities when restoring an older browser library. */
+export function restoreCustomTracks(value: unknown): Track[] {
+  if (!Array.isArray(value)) return [];
+  const restored: Track[] = [];
+  for (const item of value) {
+    if (!item || typeof item !== "object" || item.source !== "custom" || typeof item.id !== "string" || !item.id
+      || typeof item.title !== "string" || !item.title.trim() || !Array.isArray(item.scene)) continue;
+    const scene: Scene[] = [...new Set<Scene>(item.scene.filter(isScene))];
+    if (!scene.length || typeof item.url !== "string") continue;
+    try { if (!["https:", "http:"].includes(new URL(item.url).protocol)) continue; } catch { continue; }
+    restored.push({
+      id: item.id, title: item.title, artist: typeof item.artist === "string" ? item.artist : "My picks",
+      scene, url: item.url, source: "custom", seed: 0,
+      bpm: Number.isFinite(item.bpm) ? item.bpm : 100,
+      energy: Number.isFinite(item.energy) ? Math.max(0, Math.min(1, item.energy)) : 0.5,
+      color: typeof item.color === "string" && /^#[a-f\d]{6}$/i.test(item.color) ? item.color : "#c9d9b8",
+      note: typeof item.note === "string" ? item.note : "",
+    });
+  }
+  return [...new Map(restored.map(track => [track.id, track])).values()];
+}
+
+/** Old activities and removed demo IDs cannot become an empty or invalid player. */
+export function restoreSession(value: unknown, tracks: Track[]): Session | null {
+  if (!value || typeof value !== "object") return null;
+  const item = value as Partial<Session>;
+  if (!isScene(item.scene) || typeof item.id !== "string" || typeof item.title !== "string"
+    || !Number.isFinite(item.minutes) || item.minutes! < 5 || item.minutes! > 120
+    || !["soft", "balanced", "driven"].includes(item.vibe || "") || !Array.isArray(item.trackIds)) return null;
+  const available = new Set(tracks.map(track => track.id));
+  const trackIds = [...new Set(item.trackIds.filter((id): id is string => typeof id === "string" && available.has(id)))];
+  if (!trackIds.length) return null;
+  return localizeLegacySession({
+    id: item.id, title: item.title, scene: item.scene, minutes: item.minutes!, vibe: item.vibe!, trackIds,
+    note: typeof item.note === "string" ? item.note : "", createdAt: Number.isFinite(item.createdAt) ? item.createdAt! : 0,
+  });
 }
 
 export function buildSession(scene: Scene, minutes: number, vibe: Vibe, tracks: Track[]): Session {
